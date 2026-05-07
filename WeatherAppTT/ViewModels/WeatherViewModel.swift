@@ -8,12 +8,15 @@
 import Foundation
 import Combine
 
+@MainActor
 class WeatherViewModel: ObservableObject {
     
     @Published var searchText: String = ""
     @Published var cityName: String = ""
     @Published var tempText: String = ""
+    @Published var humidityText: String = ""
     @Published var windText: String = ""
+    @Published var conditionText: String = ""
     @Published var timeText: String = ""
     
     @Published var isLoading: Bool = false
@@ -28,7 +31,7 @@ class WeatherViewModel: ObservableObject {
         let trimmedText: String = self.searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         
         if trimmedText.isEmpty {
-            self.errorMessage = "Please search a city before calling the api"
+            self.errorMessage = "Please enter a city before searching."
             self.isLoading = false
             return
         }
@@ -37,13 +40,15 @@ class WeatherViewModel: ObservableObject {
             do {
                 let weather = try await weatherService.fetchCurrentWeather(cityName: trimmedText)
                 
-                self.cityName = trimmedText
-                self.tempText = "\(weather.temperature)°"
-                self.windText = "\(weather.windspeed) mph"
+                self.cityName = weather.locationName
+                self.tempText = "\(weather.temperature.formatted(.number.precision(.fractionLength(0))))°F"
+                self.humidityText = "\(weather.humidity)%"
+                self.windText = "\(weather.windSpeed.formatted(.number.precision(.fractionLength(0)))) mph"
+                self.conditionText = weather.condition
                 self.timeText = weather.time
                 self.isLoading = false
             } catch {
-                self.errorMessage = "Could not load weather."
+                self.errorMessage = (error as? LocalizedError)?.errorDescription ?? "Could not load weather."
                 self.isLoading = false
             }
         }

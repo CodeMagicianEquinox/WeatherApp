@@ -7,8 +7,6 @@
 
 import Foundation
 
-// API #1
-
 struct GeocodingResult: Codable {
     let id: Int?
     let name: String
@@ -23,23 +21,31 @@ struct GeocodingResponse: Codable {
     let results: [GeocodingResult]?
 }
 
-// API #2
-// MARK: Weather -> (Latitude/Longitude) -> Current Weather
-struct CurrentWeather: Codable {
-    let temperature: Double
-    let windspeed: Double
-    let winddirection: Double
-    let weathercode: Int
-    let is_day: Int
-    let time: String
-    
-}
-
 struct ForecastResponse: Codable {
-    let current_weather: CurrentWeather
+    let current: CurrentWeather
 }
 
-// call API
-// APP --> API --> Returns JSON of data
+struct CurrentWeather: Codable {
+    let time: String
+    let temperature: Double
+    let humidity: Int
+    let windSpeed: Double
+    let weatherCode: Int
 
-// APP(SWIFT) -> API(JSON) -> PARSE JSON INTO A MODEL
+    enum CodingKeys: String, CodingKey {
+        case time
+        case temperature = "temperature_2m"
+        case humidity = "relative_humidity_2m"
+        case windSpeed = "wind_speed_10m"
+        case weatherCode = "weather_code"
+    }
+}
+
+struct WeatherDisplay {
+    let locationName: String
+    let temperature: Double
+    let humidity: Int
+    let windSpeed: Double
+    let condition: String
+    let time: String
+}
