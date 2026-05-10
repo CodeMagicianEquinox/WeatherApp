@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 @main
 struct WeatherAppTTApp: App {
@@ -13,5 +14,6 @@ struct WeatherAppTTApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(for: SavedLocation.self)
     }
 }

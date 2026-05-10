@@ -32,7 +32,6 @@ enum NetworkError: LocalizedError {
 
 final class NetworkClient {
     func getData(from url: URL) async throws -> Data {
-        print("Request URL: \(url.absoluteString)")
         let (data, response) = try await URLSession.shared.data(from: url)
 
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -40,8 +39,6 @@ final class NetworkClient {
         }
 
         guard (200...299).contains(httpResponse.statusCode) else {
-            print("Failed URL: \(url.absoluteString)")
-            print("Status code: \(httpResponse.statusCode)")
             throw NetworkError.badStatusCode(statusCode: httpResponse.statusCode)
         }
 
@@ -98,7 +95,7 @@ final class WeatherForecastService {
         urlComponents.queryItems = [
             URLQueryItem(name: "latitude", value: String(latitude)),
             URLQueryItem(name: "longitude", value: String(longitude)),
-            URLQueryItem(name: "current", value: "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m"),
+            URLQueryItem(name: "current", value: "temperature_2m,wind_speed_10m,weather_code"),
             URLQueryItem(name: "temperature_unit", value: "fahrenheit"),
             URLQueryItem(name: "wind_speed_unit", value: "mph"),
             URLQueryItem(name: "timezone", value: "auto"),
@@ -127,24 +124,30 @@ final class WeatherService {
         self.forecastService = forecastService
     }
 
-    func fetchCurrentWeather(cityName: String) async throws -> WeatherDisplay {
-        let location = try await geocodingService.fetchCoordinates(city: cityName)
+    func searchLocation(named cityName: String) async throws -> GeocodingResult {
+        try await geocodingService.fetchCoordinates(city: cityName)
+    }
+
+    func fetchCurrentWeather(for location: SavedLocation) async throws -> WeatherDisplay {
         let weather = try await forecastService.fetchWeather(
             latitude: location.latitude,
             longitude: location.longitude
         )
 
         return WeatherDisplay(
-            locationName: location.displayName,
+            id: location.id,
+            locationName: location.name,
             temperature: weather.temperature,
-            humidity: weather.humidity,
             windSpeed: weather.windSpeed,
+            weatherCode: weather.weatherCode,
             condition: WeatherService.conditionDescription(for: weather.weatherCode),
-            time: weather.time
+            time: weather.time,
+            baselineTemp: location.baselineTemp,
+            note: location.note
         )
     }
 
-    private static func conditionDescription(for code: Int) -> String {
+    static func conditionDescription(for code: Int) -> String {
         switch code {
         case 0:
             return "Clear sky"
@@ -170,21 +173,10 @@ final class WeatherService {
     }
 }
 
-private extension GeocodingResult {
-    var displayName: String {
-        [name, admin1, country]
-            .compactMap { $0 }
-            .joined(separator: ", ")
-    }
-}
-
 private func decode<T: Decodable>(_ type: T.Type = T.self, from data: Data, url: URL) throws -> T {
     do {
         return try JSONDecoder().decode(T.self, from: data)
     } catch {
-        print("Decoding failed for URL: \(url.absoluteString)")
-        print("JSON snippet: \(String(data: data.prefix(300), encoding: .utf8) ?? "Unable to read JSON")")
-        print("Decoding error: \(error)")
         throw NetworkError.decodingFailed
     }
 }
